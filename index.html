@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nhà máy chip 2 nm</title>
+<meta name="claude:search" content="Mô phỏng nhà máy sản xuất chip 2 nm theo phong cách game pixel 8-bit góc nhìn 3D, trên một màn hình. Mười trạm máy xếp từ trái sang phải trên băng chuyền: lò nung cát, kéo phôi silicon, cưa wafer, phủ cảm quang, quang khắc EUV, khắc plasma, phủ lớp mạch, kiểm tra và cắt die, đóng gói, lắp vào máy tính. Nhân vật Si đi theo sản phẩm, bấm vào từng máy để mở mô phỏng chi tiết dạng mặt cắt pixel của công đoạn đó, như máy EUV bắn laser vào giọt thiếc.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14122b;--ink:#f3ecd2;--card:#221d40;--acc:#ff3d7f;--y:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:22px/1.15 "VT323",ui-monospace,monospace;overflow-x:clip}
+.app{min-height:100%;display:flex;flex-direction:column;gap:10px;padding:10px max(16px,2vw) 14px}
+.app{height:100%}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+h1{font-size:clamp(32px,4vw,46px);line-height:1;margin:0;color:var(--y);font-weight:400}
+h1 small{font-size:.5em;color:var(--ink)}
+button,select{font:inherit;font-size:22px;min-height:44px;padding:0 14px;background:var(--card);color:var(--ink);border:2px solid #000;box-shadow:inset 0 0 0 2px #5d58a0,3px 3px 0 #000;cursor:pointer;border-radius:0}
+button.main{background:var(--acc);color:#fff;box-shadow:inset 0 0 0 2px #ff9cc0,3px 3px 0 #000;min-width:130px}
+button:active{transform:translate(2px,2px)}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.stage{flex:1;min-height:200px;display:grid;place-items:center}
+.frame{position:relative;width:100%;box-shadow:0 0 0 4px #000,0 0 0 8px #3a3566,8px 8px 0 8px #000}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated;cursor:pointer;touch-action:manipulation;background:#2a2650}
+#signs button{position:absolute;transform:translateX(-50%);font-size:max(14px,calc(var(--s)*8.5px));line-height:1;min-height:0;padding:.25em .4em;background:#1b1838;box-shadow:inset 0 0 0 2px #5d58a0,2px 2px 0 #000;white-space:nowrap;display:flex;gap:.3em;align-items:center}
+#signs b{color:var(--y);font-weight:400}
+#signs .on{background:var(--acc);box-shadow:inset 0 0 0 2px #ffc2d6,2px 2px 0 #000}
+#signs .on b{color:#fff}
+.tight #signs span{display:none}
+#bub{position:absolute;transform:translate(0,-50%);white-space:nowrap;background:#fff;color:#1b1838;border:2px solid #000;padding:.25em .45em;font-size:max(15px,calc(var(--s)*8.5px));line-height:1.05;width:max-content;pointer-events:none;box-shadow:3px 3px 0 rgba(0,0,0,.45)}
+#bub::after{content:"";position:absolute;left:-6px;top:calc(50% - 5px);width:8px;height:8px;background:#fff;border-left:2px solid #000;border-bottom:2px solid #000;transform:rotate(45deg)}
+#bub.l{transform:translate(-100%,-50%)}
+#bub.l::after{left:auto;right:-6px;border:0;border-right:2px solid #000;border-top:2px solid #000}
+#bub[hidden]{display:none}
+#boom{position:absolute;font-size:max(26px,calc(var(--s)*20px));color:var(--y);text-shadow:2px 2px 0 var(--acc),4px 4px 0 #000;pointer-events:none;opacity:0;transform:translate(-50%,-50%)}
+#boom.go{animation:boom .7s steps(7) forwards}
+@keyframes boom{0%{opacity:1;transform:translate(-50%,-50%) scale(.6)}100%{opacity:0;transform:translate(-50%,-160%) scale(1.5)}}
+@media(prefers-reduced-motion:reduce){#boom.go,#dboom.go{animation:none}}
+#dlg{position:fixed;inset:0;background:rgba(10,8,25,.8);display:grid;place-items:center;padding:12px;z-index:10}
+#dlg[hidden]{display:none}
+.box{width:min(1240px,100%,calc((100dvh - 110px)*16/9));max-height:100%;overflow:auto;background:var(--card);border:3px solid #000;box-shadow:inset 0 0 0 3px #5d58a0,8px 8px 0 #000;padding:12px}
+.dh{display:flex;gap:8px;align-items:center}
+.dh h2{flex:1;margin:0;font-size:clamp(26px,3vw,36px);line-height:1;font-weight:400;color:var(--y)}
+.db{margin-top:10px}
+.dv{position:relative;box-shadow:0 0 0 3px #000}
+#dc{display:block;width:100%;aspect-ratio:16/9;image-rendering:pixelated;cursor:pointer;touch-action:manipulation}
+#dl span{position:absolute;transform:translate(-50%,-50%);background:rgba(20,18,44,.9);color:#fff;border:2px solid #000;padding:0 .35em;font-size:clamp(14px,1.4vw,19px);line-height:1.15;white-space:nowrap;pointer-events:none}
+#dboom{position:absolute;font-size:clamp(26px,3vw,44px);color:var(--y);text-shadow:2px 2px 0 var(--acc),4px 4px 0 #000;pointer-events:none;opacity:0;transform:translate(-50%,-50%)}
+#dboom.go{animation:boom .7s steps(7) forwards}
+.pbar{height:6px;background:#14122b}.pbar i{display:block;height:100%;width:0;background:var(--acc)}
+
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <h1>Nhà máy chip 2 nm <small>· chạm vào máy để xem mô phỏng chi tiết, phím cách để dừng</small></h1>
+</header>
+<div class="stage" id="stage"><div class="frame" id="fr">
+ <canvas id="cv" width="640" height="240" aria-label="Nhà máy chip pixel với 10 trạm trên băng chuyền"></canvas>
+ <div id="signs"></div>
+ <div id="bub" hidden></div>
+ <div id="boom">BÙM!</div>
+</div></div>
+</div>
+<div id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dT">
+ <div class="box">
+  <div class="dh"><button id="dp" aria-label="Quy trình trước">◀</button><h2 id="dT"></h2><button id="dn" aria-label="Quy trình sau">▶</button><button id="dx" aria-label="Đóng">✕</button></div>
+  <div class="db">
+   <div><div class="dv"><canvas id="dc" width="320" height="180" aria-label="Mô phỏng chi tiết công đoạn"></canvas><div id="dl"></div><div id="dboom">BÙM!</div></div><div class="pbar"><i id="dpb"></i></div></div>
+  </div>
+ </div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const cv=$('#cv'),c=cv.getContext('2d'),W=640,H=360,OY=322,P=7;let VY=120,VH=240;
+const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),sg=(t,a,b)=>cl((t-a)/(b-a)),E=t=>t<.5?2*t*t:1-((-2*t+2)**2)/2;
+const hs=k=>{const s=Math.sin(k*127.1+311.7)*43758.5453;return s-Math.floor(s)};
+const CX=k=>34+k*60;
+let T=0,booms=[],shots=0;
+
+const SC={};
+function sh(h,f){const k=h+f;if(SC[k])return SC[k];const n=parseInt(h.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;if(f>1){r+=(255-r)*(f-1);g+=(255-g)*(f-1);b+=(255-b)*(f-1)}else{r*=f;g*=f;b*=f}return SC[k]=`rgb(${r|0},${g|0},${b|0})`}
+// voxel box in oblique view: X = screen x of front-left, y = depth, z = height
+function B(X,y,z,w,d,h,col,o={}){X=Math.round(X);y=Math.round(y);z=Math.round(z);w=Math.round(w);d=Math.round(d);h=Math.round(h);if(w<=0||h<=0)return;const sy=OY-z-y;
+ c.fillStyle=col;c.fillRect(X,sy-h,w,h);
+ c.fillStyle=o.side||sh(col,.68);for(let q=1;q<=d;q++)c.fillRect(X+w-1+q,sy-h-q,1,h);
+ c.fillStyle=o.top||sh(col,1.35);for(let r=1;r<=d;r++)c.fillRect(X+r,sy-h-r,w,1)}
+function px(X,y,z,w,h,col){c.fillStyle=col;c.fillRect(Math.round(X),Math.round(OY-z-y-h),w,h)}
+const FT={0:'111101101101111',1:'010110010010111',2:'111001111100111',3:'111001111001111',4:'101101111001001',5:'111100111001111',6:'111100111101111',7:'111001001001001',8:'111101111101111',9:'111101111001111',H:'101101111101101',I:'111010010010111','!':'010010010000010',E:'111100111100111',U:'101101101101111',V:'101101101101010'};
+function ptext(s,X,Y,col){c.fillStyle=col;[...s].forEach((ch,i)=>{const b=FT[ch];if(b)for(let j=0;j<15;j++)if(b[j]=='1')c.fillRect(X+i*4+j%3,Y+(j/3|0),1,1)})}
+function boost(){let b=0;for(const t of booms){const g=T-t;if(g>=0&&g<.8)b=Math.max(b,1-g/.8)}return b}
+
+// background: factory hall, drawn once
+const bg=document.createElement('canvas');bg.width=W;bg.height=H;{
+ const g=bg.getContext('2d'),R=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
+ R(0,0,W,242,'#2a2650');
+ R(0,0,W,22,'#1b1838');R(0,20,W,2,'#3a3566');for(let i=0;i<W;i+=32)for(let j=0;j<16;j++){R(i+j,3+j,2,1,'#3a3566');R(i+30-j,3+j,2,1,'#3a3566')}
+ for(let x=6;x<W;x+=58){R(x,34,46,70,'#1b1838');const sk=g.createLinearGradient(0,37,0,101);sk.addColorStop(0,'#14204a');sk.addColorStop(1,'#2f4f94');R(x+3,37,40,64,sk);R(x+22,37,2,64,'#1b1838');R(x+3,68,40,2,'#1b1838');for(let i=0;i<5;i++)R(x+5+((hs(x+i)*36)|0),39+((hs(x*3+i)*26)|0),1,1,'#fff6d0');R(x,104,46,3,'#3a3566')}
+ for(let x=0;x<W;x+=40){R(x,192,1,44,'#221f45');R(x+1,192,1,44,'#36326c')}
+ for(let x=14;x<W;x+=80){R(x,141,60,46,'#1b1838');const gg=g.createLinearGradient(0,144,0,184);gg.addColorStop(0,'#4470bd');gg.addColorStop(1,'#25386e');R(x+3,144,54,40,gg);R(x+29,144,2,40,'#1b1838');R(x+3,163,54,2,'#1b1838');for(let i=0;i<12;i++)R(x+8+i,147+i,3,1,'rgba(255,255,255,.18)');R(x,187,60,3,'#3a3566')}
+ R(0,120,W,17,'#1b1838');R(0,122,W,1,'#3a3566');R(0,135,W,2,'#3a3566');
+ for(let i=0;i<W;i+=24)for(let j=0;j<12;j++){R(i+j,123+j,2,1,'#3a3566');R(i+22-j,123+j,2,1,'#3a3566')}
+ for(let x=30;x<W;x+=96){R(x,136,28,3,'#fff6d0');for(let j=0;j<36;j++)R(x-j,139+j,28+2*j,1,`rgba(255,246,208,${(.05*(1-j/36)).toFixed(3)})`)}
+ R(0,196,W,6,'#2f7f86');R(0,196,W,1,'#5fc0c6');R(0,201,W,1,'#1f5a60');for(let x=20;x<W;x+=70)R(x,194,6,10,'#246a70');
+ R(0,208,W,4,'#c0603a');R(0,208,W,1,'#e08a5a');for(let x=50;x<W;x+=90)R(x,206,4,8,'#8a3f22');
+ R(0,236,W,6,'#ffd23f');for(let x=0;x<W+8;x+=8)for(let j=0;j<6;j++)R(x-j,236+j,4,1,'#1b1838');
+ R(0,242,W,118,'#b9c1d8');
+ for(let r=242;r<H;r++){const wy=OY-r;if(((wy%12)+12)%12==0)R(0,r,W,1,'#a3acc7');for(let m=-6;m<60;m++){const xx=m*12+wy;if(xx>=0&&xx<W)R(xx,r,1,1,'#a3acc7')}}
+ R(0,242,W,3,'#99a2bf');R(0,OY,W,2,'#8f98b5');R(0,OY+20,W,2,'#ffd23f');
+}
+
+// the ten stations: b = behind the belt, f = overhead parts drawn after the items
+const ST=[
+{b(cx,q,pr,a){
+  B(cx-26,24,0,11,12,6,'#d99a3f',{top:'#f2c66a'});B(cx-24,27,6,6,7,4,'#e8b04a',{top:'#f7d68a'});
+  B(cx-12,22,0,32,26,34,'#4b3f63');B(cx-13,21,34,34,28,3,'#5e5180');
+  for(const e of[-4,3,10])B(cx+e,33,37,3,3,16,'#9a97b5');
+  const fl=Math.sin(T*22)>0;B(cx-6,21,8,18,1,13,a?(fl?'#ffc04a':'#ff7a2f'):'#8a3a2a');
+  for(let k=0;k<5;k++){const p=(T*.4+k/5)%1;px(cx+2+Math.round(Math.sin(p*6+k)*3),34,54+p*40,3,3,`rgba(210,210,230,${(.6*(1-p)).toFixed(2)})`)}
+ },f(cx,q,pr,a){
+  B(cx-2,14,26,4,10,2,'#5e5180');B(cx-9,3,22,18,13,5,'#5e5180');px(cx-8,3,21,16,1,a?'#ffb84a':'#7a3a2a');
+  if(a&&q<.85)for(let k=0;k<6;k++){const p=(T*2+k/6)%1;px(cx-7+k*3,6,13+p*8,1,1,'#ffd27a')}
+ }},
+{b(cx,q,pr,a){
+  B(cx-20,48,16,3,2,62,'#6b6aa8');B(cx+17,48,16,3,2,62,'#6b6aa8');
+  B(cx-20,22,0,40,28,16,'#3d3a66');
+  B(cx-10,28,16,20,14,6,'#d5d6e6');B(cx-9,29,22,18,12,1,Math.sin(T*6)>0?'#ffb04a':'#ff8a2f');
+  for(let z=16;z<22;z+=2){px(cx-12,28,z,2,1,'#ff5a3a');px(cx+10,28,z,2,1,'#ff5a3a')}
+  const gh=2+Math.round(pr*38);B(cx-4,33,23,8,5,gh,'#9aa6c6',{top:'#e3e9fa'});px(cx-4+((T*10|0)%8),33,23,1,gh,'#eef2ff');
+  B(cx-1,35,23+gh,2,2,Math.max(1,56-gh),'#c0c4dc');
+  px(cx-7+((T*20|0)%14),31,23+gh,2,1,'#ffd23f');
+  B(cx-20,22,16,3,2,62,'#6b6aa8');B(cx+17,22,16,3,2,62,'#6b6aa8');
+  B(cx-21,22,78,42,28,5,'#3d3a66');B(cx-5,30,83,10,10,6,'#ffd23f');
+ },f(){}},
+{b(cx,q,pr,a){
+  B(cx-22,22,0,44,26,18,'#2f6f86');
+  B(cx-20,26,18,8,8,20,'#3d3a66');B(cx+12,26,18,8,8,20,'#3d3a66');
+  px(cx-17,26,26+((T*12|0)%10),2,2,'#ffd23f');px(cx+15,26,26+((T*12|0)%10),2,2,'#ffd23f');
+  const v=(T*30|0)%2;px(cx-12,28,32+v,24,1,'#ff5aa5');px(cx-12,28,22-v,24,1,'#ff5aa5');
+  for(let i=0;i<4;i++)B(cx-3,34,18+i*3,8,8,2,'#aab6dc',{top:'#eef2ff'});
+ },f(cx,q,pr,a){
+  B(cx-2,12,32,4,14,3,'#5c6b8a');
+  if(a&&q<.65){const sx=cx-9+((T*14|0)%18);px(sx,4,9,1,10,'#ff5aa5');if(hs(T*20|0)>.5)px(sx+1,3,14,1,1,'#fff')}
+  const pz=q>.65?13+Math.round((1-Math.sin(sg(q,.65,.98)*Math.PI))*7):20;
+  B(cx-1,9,pz+2,2,2,30-pz,'#8d9bc0');
+  B(cx-7,3,pz,14,10,2,'#2e2b55',{top:'#5d58a0'});
+  const an=T*14;px(cx+Math.round(Math.cos(an)*4),8+Math.round(Math.sin(an)*3),pz+1,2,1,'#fff');
+  if(q>.75)for(let k=0;k<3;k++){const s=k*5+(T*8|0);if(hs(s)>.5)px(cx-8+((hs(s+1)*18)|0),3,12+((hs(s+2)*6)|0),1,1,'#fff')}
+ }},
+{b(cx,q,pr,a){
+  B(cx-16,74,76,32,3,3,'#fff3a0');
+  B(cx-20,22,0,40,26,22,'#b08a2a');
+  B(cx-16,28,22,5,5,10,'#ff9a3f');B(cx-9,28,22,5,5,8,'#ff7a2f');B(cx+6,26,22,10,6,6,'#3d3a66');
+ },f(cx,q,pr,a){
+  B(cx-2,14,34,4,12,3,'#6a5d8a');B(cx-1,8,22,3,3,14,'#3d3a66');
+  if(q>.2&&q<.36)px(cx,9,22-((q-.2)/.16)*10,2,2,'#ff8a2a');
+  if(q>.36&&q<.9)for(let k=0;k<6;k++){const an=T*14+k*1.05;px(cx+Math.round(Math.cos(an)*11),8+Math.round(Math.sin(an)*5),11,1,1,'#ff9a3f')}
+  c.fillStyle='rgba(255,214,70,.13)';c.fillRect(cx-26,172,66,150);
+ }},
+{b(cx,q,pr,a){
+  B(cx-27,20,0,54,34,72,'#e3e7f5',{top:'#ffffff',side:'#aab3d3'});
+  B(cx-27,19,54,54,1,5,'#7b5cff');ptext('EUV',cx-6,OY-19-67,'#5b4bd0');
+  for(let i=0;i<5;i++){px(cx-22+i*9,19,6,6,1,'#9aa3c8');px(cx-22+i*9,19,9,6,1,'#9aa3c8')}
+  B(cx-21,19,16,30,1,30,'#11143a');
+  const fr=(T/.25)%1,fl=cl(1-fr*3),bo=boost(),pw=Math.max(fl,bo);
+  for(let j=0;j<3;j++)px(cx-12,18,42-((fr+j)/3)*12,1,1,'#d9def2');
+  if(pw>.2)for(let s=0;s<8;s++)px(cx-19+s,18,20+s,1,1,'#ff4040');
+  const ps=1+Math.round(pw*2+bo*3);px(cx-12-ps,18,30-ps,ps*2+1,ps*2+1,pw>.4?'#ffd0fb':'#ff6fe0');
+  const pts=[[cx-12,30],[cx,41],[cx+3,22],[cx+7,40]];
+  for(let s=0;s<3;s++){const[a1,b1]=pts[s],[a2,b2]=pts[s+1];for(let u=0;u<1;u+=.14){const uu=(u+T*1.5)%1;px(a1+(a2-a1)*uu,18,b1+(b2-b1)*uu,1,1,'#c98bff')}}
+  for(let s=1;s<4;s++)px(pts[s][0]-1,18,pts[s][1],3,1,'#dfe6ff');
+ },f(cx,q,pr,a){
+  B(cx-3,10,40,6,12,4,'#c9cfe6',{top:'#ffffff'});
+  B(cx-6,4,28,12,10,10,'#d5dbef',{top:'#ffffff',side:'#9aa3c8'});
+  const fl=cl(1-((T/.25)%1)*3),bo=boost();
+  if((a&&q<.8&&fl>.2)||bo>0){px(cx-3,7,12,6,16,'rgba(190,110,255,.3)');px(cx-1,7,12,2,16,'#e3b8ff')}
+ }},
+{b(cx,q,pr,a){
+  B(cx-20,22,0,40,26,40,'#4a5a7a');B(cx-14,30,40,4,4,12,'#8d9bc0');B(cx+8,30,40,4,4,12,'#8d9bc0');
+  B(cx-12,21,12,22,1,20,'#10203a');
+  const f=T*12|0;for(let k=0;k<10;k++)px(cx-11+((hs(k+f*13)*20)|0),20,13+((hs(k+5+f)*18)|0),1,1,a?'#6ef3ff':'#2a6f8a');
+ },f(cx,q,pr,a){
+  B(cx-2,12,34,4,12,3,'#6c7aa0');B(cx-8,4,26,16,12,3,'#8d9bc0',{top:'#b9c4e0'});
+  if(a&&q<.9)for(let k=0;k<10;k++){const p=(T*2+hs(k))%1;px(cx-6+((hs(k+3)*12)|0),5+((hs(k+5)*8)|0),25-p*13,1,1,'#6ef3ff')}
+ }},
+{b(cx,q,pr,a){
+  B(cx-22,22,0,44,26,32,'#5a4a7a');B(cx-18,28,32,10,10,8,'#7a6a9a');B(cx+6,28,32,10,10,8,'#7a6a9a');
+  B(cx-15,21,15,30,1,11,'#0d1b3a');
+  ptext(String(Math.max(1,Math.min(999,Math.round(pr*999)))).padStart(3,'0'),cx-6,OY-21-15-8,'#8ff0c0');
+ },f(cx,q,pr,a){
+  B(cx-2,12,34,4,12,3,'#8a5a3b');B(cx-7,4,26,14,10,3,'#b87333',{top:'#e09a5a'});
+  if(a&&q<.9)for(let k=0;k<8;k++){const p=(T*1.6+hs(k))%1;px(cx-5+((hs(k+2)*10)|0),5+((hs(k+6)*7)|0),25-p*13,1,1,'#ffb27a')}
+ }},
+{b(cx,q,pr,a){
+  B(cx-22,22,0,44,26,24,'#3d4a66');
+  for(let i=0;i<6;i++)for(let j=0;j<2;j++)px(cx-17+i*5,21,9+j*6,2,2,hs(i+j*6+(T*3|0))<.15?'#ff5a5f':'#3ecf8e');
+  B(cx+6,28,24,12,10,3,'#2a2d3f',{top:'#36c98a'});
+ },f(cx,q,pr,a){
+  B(cx-12,12,30,24,3,2,'#8d9bc0');
+  if(q<.62){const hx=cx-3+Math.round(Math.sin(T*3)*6),bob=Math.round(Math.abs(Math.sin(T*14))*3);B(hx,10,22+bob,6,5,6,'#c9a23a');px(hx+2,12,12+bob,1,10,'#e6cf86')}
+  else{const fr=(T*16|0)%2,bx=cx-3+Math.round((sg(q,.62,.95)-.5)*14),by=OY-8-18;c.fillStyle='#e8ecf8';
+   for(let i=-3;i<=3;i++){if(fr){c.fillRect(bx+i,by,1,1);c.fillRect(bx,by+i,1,1)}else{c.fillRect(bx+i,by+i,1,1);c.fillRect(bx+i,by-i,1,1)}}
+   if(hs(T*30|0)>.4)px(bx+2,8,12,1,1,'#ffd23f')}
+ }},
+{b(cx,q,pr,a){
+  B(cx+6,26,0,16,14,12,'#3d3a66');B(cx+8,28,12,10,7,2,'#b9c0d3',{top:'#eef1f8'});
+  B(cx-20,26,0,12,12,14,'#e07a2f');B(cx-17,28,14,6,6,18,'#f09a4f');
+ },f(cx,q,pr,a){
+  B(cx-17,14,32,6,14,4,'#e07a2f',{top:'#f7b06a'});B(cx-17,10,32,18,4,4,'#e07a2f',{top:'#f7b06a'});
+  let gz=30;if(q>.25&&q<.5)gz=30-Math.round(E(sg(q,.25,.5))*17);else if(q>=.5&&q<.65)gz=13;else if(q>=.65&&q<.9)gz=13+Math.round(E(sg(q,.65,.9))*17);
+  B(cx-1,8,gz,2,2,32-gz,'#9aa0c0');
+  if(q>.2&&q<.65)B(cx-5,5,gz-2,10,6,2,'#b9c0d3',{top:'#eef1f8'});
+ }},
+{b(cx,q,pr,a){
+  B(cx-26,28,0,44,20,14,'#8a5a3b',{top:'#a8714b'});
+  B(cx-6,38,14,4,3,6,'#2a2d3f');B(cx-19,35,20,32,3,24,'#151826');
+  const X0=cx-17,Y0=OY-77,ww=28,hh=20;
+  if(q<.5){c.fillStyle='#05060c';c.fillRect(X0,Y0,ww,hh);if((T*2|0)%2){c.fillStyle='#8ff0c0';c.fillRect(X0+2,Y0+2,3,1)}}
+  else if(q<.72){c.fillStyle='#0d1b3a';c.fillRect(X0,Y0,ww,hh);c.fillStyle='#8ff0c0';const n=Math.floor(sg(q,.5,.72)*5);for(let i=0;i<n;i++)c.fillRect(X0+2,Y0+2+i*3,8+((hs(i)*14)|0),1)}
+  else{c.fillStyle='#ffd23f';c.fillRect(X0,Y0,ww,hh);ptext('HI!',X0+8,Y0+4,'#1b1838');c.fillStyle='#1b1838';c.fillRect(X0+10,Y0+13,1,1);c.fillRect(X0+11,Y0+14,6,1);c.fillRect(X0+17,Y0+13,1,1)}
+  B(cx+8,24,0,13,18,30,'#2a2d3f');px(cx+10,23,24,2,2,q>.5?'#3ecf8e':'#555a70');for(let i=0;i<4;i++)px(cx+10,23,6+i*3,9,1,'#3a3e55');
+ },f(cx,q,pr,a){
+  if(q>.4&&q<.52)for(let k=0;k<5;k++)px(cx-6+((hs(k+(T*20|0))*12)|0),4,10+((hs(k+3+(T*20|0))*8)|0),1,1,'#ffd23f');
+  if(q>.72){const C=['#ff3d7f','#ffd23f','#5bd1ff','#7cf29a','#ffffff'];for(let k=0;k<28;k++){const p=(T*.5+hs(k+3))%1;c.fillStyle=C[k%5];c.fillRect(cx-34+Math.round(hs(k)*80),Math.round(180+p*140),2,2)}}
+ }}
+];
+
+// the product on the belt, by how many stations it has passed
+function item(X,s){const y=3,z=9;
+ if(s==0){B(X-7,y,z,14,9,4,'#d99a3f',{top:'#f2c66a'});B(X-4,y+2,z+4,8,5,3,'#e8b04a',{top:'#f7d68a'})}
+ else if(s==1){B(X-3,y+4,z,7,5,6,'#b3c1e8');B(X-8,y,z,7,7,5,'#8f9fc8');B(X+1,y,z,7,6,4,'#c3cff0')}
+ else if(s==2){B(X-12,y+1,z,24,7,7,'#9aa6c6',{top:'#e3e9fa'});px(X-12,y+1,z+3,24,1,'#dfe6f8')}
+ else if(s<=7){const th=s==7?3:2;B(X-8,y,z,16,10,th,'#8f9bc4',{top:s==4?'#ff9a3f':s==7?'#d98b5a':'#eef2ff'});
+  if(s>=5){c.fillStyle=s==5?'#ff4fd8':s==6?'#f5b83d':'#ffe0a0';for(const r of[2,4,6,8])for(const i of[2,6,10])c.fillRect(X+r+i,OY-z-th-y-r,2,1)}}
+ else if(s==8){for(const j of[5,0])for(let i=0;i<3;i++)B(X-8+i*6,y+1+j,z,4,3,2,'#56607f',{top:'#3ecf8e'})}
+ else if(s==9){B(X-8,y,z,16,10,2,'#1f8a55',{top:'#2fb36f'});B(X-5,y+2,z+2,10,6,2,'#b9c0d3',{top:'#eef1f8'})}
+}
+// Si, the mascot, as an 11x11 sprite; X left, Y feet
+function si(X0,Y0,walk,happy){
+ c.save();c.translate(X0,Y0);c.scale(2,2);const X=0,Y=0;
+ const top=Y-13-(walk?(T*8|0)%2:0);
+ c.fillStyle='rgba(0,0,0,.3)';c.fillRect(X+1,Y,10,1);
+ for(let j=0;j<11;j++)for(let i=0;i<11;i++){const d=Math.hypot(i-5,j-5);if(d>5.5)continue;c.fillStyle=d>4.6?'#2b2748':i+j<7?'#eef2ff':i+j<12?'#b9c8ff':'#8f9ae0';c.fillRect(X+i,top+j,1,1)}
+ const bl=(T%3.2)<.15;c.fillStyle='#2b2748';
+ if(happy){c.fillRect(X+2,top+4,3,1);c.fillRect(X+6,top+4,3,1);c.fillRect(X+4,top+7,3,2)}
+ else{c.fillRect(X+3,top+(bl?5:4),1,bl?1:2);c.fillRect(X+7,top+(bl?5:4),1,bl?1:2);c.fillRect(X+4,top+8,3,1);c.fillRect(X+3,top+7,1,1);c.fillRect(X+7,top+7,1,1)}
+ c.fillStyle='#ff7aa8';c.fillRect(X+2,top+6,1,1);c.fillRect(X+8,top+6,1,1);
+ const f=walk?(T*8|0)%2:0;c.fillStyle='#2b2748';c.fillRect(X+2,top+11-f,3,2);c.fillRect(X+6,top+11-(1-f)*(walk?1:0),3,2);
+ c.restore();return Y0+top*2;
+}
+
+const S=[
+ {n:'Lò nung cát',l:'Ngày xưa mình chỉ là hạt cát đó!',tx:'Mọi con chip bắt đầu từ cát thạch anh (SiO₂). Cát được nung với than trong lò hồ quang để tách lấy silicon, rồi tinh chế tiếp bằng hóa chất cho tới khi gần như không còn tạp chất.',fa:'Silicon làm chip sạch tới 99,999999999%: cứ khoảng 100 tỉ nguyên tử mới lẫn một nguyên tử lạ.'},
+ {n:'Kéo phôi silicon',l:'Xoay xoay, kéo kéo như kẹo mạch nha!',tx:'Silicon nóng chảy (~1.414°C) trong nồi thạch anh. Một mầm tinh thể nhúng vào, vừa xoay vừa kéo lên thật chậm, kéo theo silicon kết tinh thành khối trụ đơn tinh thể (phương pháp Czochralski).',fa:'Một phôi có thể dài khoảng 2 m, nặng vài trăm kg, mọi nguyên tử xếp thẳng hàng theo cùng một mạng tinh thể.'},
+ {n:'Cưa & đánh bóng',l:'Thái lát mỏng như chả lụa!',tx:'Phôi được cưa bằng dây phủ kim cương thành những lát mỏng gọi là wafer, rồi đánh bóng hóa–cơ (CMP) cho tới khi phẳng gần như tuyệt đối.',fa:'Wafer chuẩn hiện nay rộng 300 mm và dày khoảng 0,775 mm.'},
+ {n:'Phủ cảm quang',l:'Quay tít mấy nghìn vòng, chóng mặt quá!',tx:'Trong phòng đèn vàng, máy nhỏ một giọt chất cảm quang lên wafer rồi quay thật nhanh để dàn đều thành màng mỏng vài chục nm. Chất này đổi tính chất khi bị chiếu sáng, giống phim chụp ảnh.',fa:'Phòng quang khắc dùng đèn vàng vì ánh sáng xanh và tia cực tím trong đèn thường sẽ “chụp” nhầm lên lớp cảm quang.'},
+ {n:'Quang khắc EUV',l:'Pew pew! Chạm vào máy để bắn laser!',tx:'Laser CO₂ bắn liên tục vào giọt thiếc li ti, biến chúng thành plasma phát ra ánh sáng cực tím 13,5 nm. Ánh sáng dội qua chuỗi gương siêu phẳng, phản xạ trên mặt nạ chứa hình mạch, rồi thu nhỏ 4 lần khi chiếu lên wafer.',fa:'Máy EUV nặng khoảng 150–180 tấn, bắn khoảng 50.000 giọt thiếc mỗi giây và chạy trong chân không vì không khí hấp thụ gần hết tia EUV.'},
+ {n:'Khắc plasma GAA',l:'Plasma đục xuống như máy khoan tí hon!',tx:'Phần cảm quang bị chiếu được rửa trôi, plasma khắc thẳng xuống tạo các cột nhiều tấm silicon xếp chồng. Lớp SiGe tạm thời bị rút đi, kim loại cổng lấp vào ôm trọn từng tấm: transistor Gate-All-Around của tiến trình 2 nm.',fa:'“2 nm” là tên thế hệ công nghệ, không phải kích thước thật. Mỗi tấm silicon dày cỡ 5 nm, mỏng hơn sợi tóc khoảng 15.000 lần.'},
+ {n:'Phủ lớp mạch',l:'Lặp lại lần thứ 999... cho xin ly cà phê!',tx:'Phủ, chiếu, khắc, lắng đọng, đánh bóng... lặp đi lặp lại. Trên tầng transistor là hơn chục lớp dây đồng nối, càng lên càng to, như mạng đường từ hẻm nhỏ ra cao tốc.',fa:'Một wafer tiên tiến trải qua hơn 1.000 bước và mất khoảng 3 tháng để đi hết dây chuyền.'},
+ {n:'Kiểm tra & cắt',l:'Die đỏ là lỗi, đem làm móc khóa thôi!',tx:'Kim dò chạm vào từng con chip trên wafer để đo điện, đánh dấu chip đạt và chip lỗi. Sau đó lưỡi cưa cắt wafer thành từng con chip rời gọi là die.',fa:'Tỉ lệ chip đạt trên mỗi wafer gọi là yield. Yield càng cao thì mỗi con chip càng rẻ.'},
+ {n:'Đóng gói',l:'Mặc áo giáp vào, sẵn sàng ra trận!',tx:'Die được gắn lên đế mạch nhiều lớp qua hàng nghìn chấm hàn tí hon, rồi robot đậy nắp kim loại để tản nhiệt và bảo vệ. Giờ nó mới trông giống con CPU bạn từng thấy.',fa:'Chip hiện đại thường ghép nhiều die trong một gói (chiplet) để tăng hiệu năng mà vẫn giữ yield cao.'},
+ {n:'Lắp máy tính',l:'Từ hạt cát thành bộ não máy tính. Ngầu chưa!',tx:'CPU được lắp vào bo mạch chủ trong thùng máy, bấm nút nguồn... màn hình sáng lên và hạt cát năm nào giờ đã thành bộ não của chiếc máy tính!',fa:'Một con chip 2 nm cỡ móng tay có thể chứa hàng chục tỉ transistor, mỗi cái bật tắt hàng tỉ lần mỗi giây.'}
+];
+
+const fr=$('#fr'),stg=$('#stage'),sg2=$('#signs'),bub=$('#bub'),boomEl=$('#boom');
+sg2.innerHTML=S.map((s,k)=>`<button data-k="${k}" title="${s.tx}" style="left:${((CX(k)+12)/W*100).toFixed(2)}%"><b>${k+1}</b><span>${s.n}</span></button>`).join('');
+let fs=0,cur=-1,spd=1,play=!matchMedia('(prefers-reduced-motion: reduce)').matches,last=performance.now(),lastCyc=0,bt='';
+function show(){
+ [...sg2.children].forEach((b,k)=>b.classList.toggle('on',k==fs))}
+function pick(k){fs=((k%10)+10)%10;cur=fs;show()}
+function fit(){const r=stg.getBoundingClientRect();VH=Math.round(cl(640*r.height/Math.max(1,r.width),240,360));VY=H-VH;if(cv.height!==VH)cv.height=VH;fr.style.aspectRatio=`640/${VH}`;
+ const w=Math.max(200,Math.min(r.width,r.height*640/VH));fr.style.width=w+'px';fr.style.setProperty('--s',w/640);fr.classList.toggle('tight',w<820);
+ [...sg2.children].forEach((b,k)=>b.style.top=((124+(k%2?26:0)-VY)/VH*100)+'%')}
+const ro=new ResizeObserver(fit);ro.observe(stg);
+
+function draw(){
+ c.setTransform(1,0,0,1,0,-VY);c.drawImage(bg,0,0);
+ const q=(T%P)/P,pr=sg(q,.2,.95),a=q>=.2,cyc=Math.floor(T/P);
+ for(let k=0;k<10;k++)ST[k].b(CX(k),q,pr,a);
+ B(-12,0,0,680,16,9,'#3a3f5c',{top:'#5a6088',side:'#2a2e45'});
+ const off=Math.round((cyc*60+E(cl(q/.2))*60)%8);
+ c.fillStyle='#4a5075';for(let s=-24;s<660;s+=8)for(let r=1;r<=16;r++)c.fillRect(s+off+r,OY-9-r,3,1);
+ c.fillStyle='#22263a';for(let s=-16;s<660;s+=16)c.fillRect(s+(off*2)%16,OY-6,4,3);
+ c.fillStyle='#7a80a8';c.fillRect(0,OY-10,W,1);
+ for(let k=0;k<10;k++){if(k==9&&q>.5)continue;item(q<.2?CX(k)-60+60*E(q/.2):CX(k),q<.65?k:k+1)}
+ for(let k=0;k<10;k++)ST[k].f(CX(k),q,pr,a);
+ const ix=q<.2?CX(fs)-60+60*E(q/.2):CX(fs),bo=boost(),cheer=fs==9&&q>.72;
+ const sx=Math.round(ix-34),sy=OY+16-(cheer?Math.round(Math.abs(Math.sin(T*9))*5):0);
+ si(sx,sy,q<.2,cheer||bo>0);
+ const txt=bo>0&&fs==4?`BÙM! Phát thứ ${shots}!`:S[fs].l;
+ if(q<.2&&!bo){bub.hidden=true}else{bub.hidden=false;if(bt!==txt){bub.textContent=txt;bt=txt}
+  const L=fs>=6;bub.classList.toggle('l',L);bub.style.left=((L?sx-4:sx+26)/W*100)+'%';bub.style.top=((OY+6-VY)/VH*100)+'%'}
+}
+// ---- detail view: a pixel cutaway of one station ----
+const dc=$('#dc'),d=dc.getContext('2d'),dlg=$('#dlg'),dl=$('#dl'),dboomEl=$('#dboom');
+let dk=-1,ds=0,dbooms=[],LB=[],dstep=-1;
+const R=(x,y,w,h,col)=>{d.fillStyle=col;d.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
+function disc(cx,cy,r,col){d.fillStyle=col;for(let y=-r;y<=r;y++){const w=Math.floor(Math.sqrt(Math.max(0,r*r-y*y+r*.8)));d.fillRect(Math.round(cx-w),Math.round(cy+y),w*2+1,1)}}
+function oval(cx,cy,rx,ry,col){d.fillStyle=col;for(let y=-ry;y<=ry;y++){const w=Math.floor(rx*Math.sqrt(Math.max(0,1-(y*y)/(ry*ry+.5))));d.fillRect(Math.round(cx-w),Math.round(cy+y),w*2+1,1)}}
+function ln(x0,y0,x1,y1,col){x0=Math.round(x0);y0=Math.round(y0);x1=Math.round(x1);y1=Math.round(y1);d.fillStyle=col;const dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx+dy;for(let i=0;i<999;i++){d.fillRect(x0,y0,1,1);if(x0==x1&&y0==y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx}if(e2<=dx){e+=dx;y0+=sy}}}
+function dots(pts,col,sp,ph){for(let k=0;k<pts.length-1;k++){const[a,b]=pts[k],[c2,e]=pts[k+1],n=Math.max(1,Math.floor(Math.hypot(c2-a,e-b)/sp));for(let i=0;i<n;i++){const u=(i+ph)/n;R(a+(c2-a)*u,b+(e-b)*u,2,2,col)}}}
+function mix(a,b,t){const A=parseInt(a.slice(1),16),Z=parseInt(b.slice(1),16),f=(s)=>((A>>s&255)+((Z>>s&255)-(A>>s&255))*t)|0;return `rgb(${f(16)},${f(8)},${f(0)})`}
+function grad(a,b){for(let i=0;i<12;i++)R(0,i*15,320,15,mix(a,b,i/11))}
+function L(t,x,y){LB.push([t,x,y])}
+function dboost(){let b=0;for(const t of dbooms){const g=ds-t;if(g>=0&&g<.6)b=Math.max(b,1-g/.6)}return b}
+const DIE=[];for(let j=0;j<12;j++)for(let i=0;i<12;i++){const x=20+i*12,y=18+j*12;if([[x,y],[x+12,y],[x,y+12],[x+12,y+12]].every(([u,v])=>Math.hypot(u-92,v-90)<70))DIE.push({x,y,bad:hs(DIE.length*2.7+5)<.12})}
+const NGOOD=DIE.filter(q=>!q.bad).length;
+
+const DS=[
+{d:14,st:[[0,'Trộn cát thạch anh với than cốc rồi đổ vào lò'],[.12,'Hồ quang điện ~2.000°C tách oxy: SiO₂ + 2C → Si + 2CO'],[.45,'Rót silicon lỏng ra khuôn: silicon luyện kim ~98–99%'],[.7,'Tinh chế bằng khí trong lò Siemens: polysilicon siêu sạch']],f(t,s){
+ grad('#2a2244','#463a70');R(0,152,320,28,'#2b2450');R(0,152,320,2,'#5a4f88');
+ for(let i=0;i<10;i++)R(6+i*2,152-(i+1)*3,48-i*4,3,i%2?'#e8b04a':'#f2c66a');
+ for(let k=0;k<14;k++)R(10+hs(k)*38,136+hs(k+3)*14,2,2,'#2b2b2b');
+ R(70,56,8,96,'#7a4a3a');R(150,56,8,96,'#7a4a3a');R(70,146,88,6,'#7a4a3a');
+ for(let y=58;y<146;y+=6){R(70,y,8,1,'#5e382c');R(150,y,8,1,'#5e382c')}
+ const pool=Math.round(4+sg(t,.12,.45)*22);
+ R(78,92,72,54,'#d9a54a');for(let k=0;k<34;k++)R(78+hs(k)*70,92+hs(k+7)*50,2,1,'#2b2b2b');
+ R(78,146-pool,72,pool,'#ff8a2f');R(78,146-pool,72,1,(s*8|0)%2?'#ffe08a':'#ffc04a');
+ const eb=Math.round(Math.sin(s*2)*2);R(80,18,70,6,'#555a70');
+ for(const x of[88,108,128]){R(x,24,8,66+eb,'#3d3d4a');R(x,24,2,66+eb,'#6a6a7a')}
+ if(t>.12)for(const x of[92,112,132]){const f=(s*16|0)+x;if(hs(f)>.3){let y=90+eb,xx=x;for(let i=0;i<4;i++){const nx=x+Math.round(hs(f+i)*8-4),ny=y+2;ln(xx,y,nx,ny,'#dff2ff');xx=nx;y=ny}}}
+ if(t>.12)for(let k=0;k<8;k++){const p=(s*.5+k/8)%1;R(80+hs(k)*66,90-p*60,3,3,`rgba(210,210,230,${(1-p).toFixed(2)})`)}
+ R(158,136,10,4,'#7a4a3a');R(160,150,40,6,'#55505e');
+ const mf=sg(t,.45,.68);if(t>.45&&t<.68)R(168,140,3,10,'#ff8a2f');if(mf>0)R(162,150,Math.round(36*mf),3,t>.75?'#8f9ab8':'#ff9a3f');
+ oval(260,70,40,22,'#9fc4ff');oval(260,70,38,20,'#1d2148');R(220,70,80,80,'#1d2148');R(220,70,2,80,'#9fc4ff');R(298,70,2,80,'#9fc4ff');R(214,148,92,6,'#55505e');
+ const g=sg(t,.7,1),rw=2+Math.round(g*7),rc=g>0?'#aab3cc':'#6a6a7a';
+ R(244-rw/2,72,rw,76,rc);R(276-rw/2,72,rw,76,rc);R(244-rw/2,68,32+rw,4,rc);
+ if(g>0){R(243,72,2,76,'#ff9a3f');R(275,72,2,76,'#ff9a3f');for(let k=0;k<10;k++){const p=(s*.8+k/10)%1;R(228+hs(k)*64,146-p*72,1,1,'#7fd4ff')}}
+ L('Cát + than cốc',32,166);L('Điện cực than chì',114,10);if(t>.12)L('Hồ quang',114,80);L('Silicon lỏng',114,140-pool/2);if(t>.45)L('Khuôn đúc',180,164);L('Lò Siemens',260,40);if(t>.7)L('Thanh polysilicon',260,110);
+}},
+{d:16,st:[[0,'Nấu chảy polysilicon trong nồi thạch anh ~1.414°C, có khí argon bảo vệ'],[.15,'Nhúng mầm tinh thể, kéo cổ thật mảnh để loại khuyết tật'],[.3,'Mở vai: tăng dần đường kính'],[.45,'Kéo thân: mầm và nồi quay ngược chiều, phôi dài dần'],[.88,'Thu nhỏ đuôi rồi nhấc phôi khỏi silicon lỏng']],f(t,s){
+ grad('#1b1838','#2d2858');
+ R(90,6,4,162,'#5d5aa0');R(226,6,4,162,'#5d5aa0');R(90,6,140,4,'#5d5aa0');R(90,164,140,4,'#5d5aa0');
+ const hc=(s*6|0)%2?'#ff6a3a':'#ff3a2a';
+ for(let y=112;y<158;y+=4){R(100+((y/4)%2?2:0),y,4,2,hc);R(216-((y/4)%2?2:0),y,4,2,hc)}
+ R(110,112,100,46,'#3d3d4a');R(114,112,92,42,'#e8ecf6');
+ const ml=Math.round(118+sg(t,.45,1)*14);
+ R(116,ml,88,152-ml,'#ff8a2f');R(116,ml,88,1,'#ffd27a');
+ for(let i=0;i<4;i++)R(116+(((i*22-s*20)%88)+88)%88,151,3,2,'#c9a06a');
+ const Lg=t<.15?0:t<.3?sg(t,.15,.3)*12:t<.45?12+sg(t,.3,.45)*14:t<.88?26+sg(t,.45,.88)*64:90+sg(t,.88,1)*10;
+ const Lr=Math.round(Lg),lift=t>.97?Math.round((t-.97)*400):0,bot=ml-lift,top=bot-Lr;
+ const rf=y=>y<12?1:y<26?1+(y-12)/14*27:y>90?Math.max(2,28*(1-(y-90)/10)):28,hx=Math.sin(s*3);
+ for(let y=0;y<Lr;y++){const r=Math.round(rf(y));R(160-r,top+y,r*2+1,1,'#8f9bc0');R(160-r,top+y,1,1,'#5d6b8a');R(160+r,top+y,1,1,'#5d6b8a');R(160+Math.round(hx*r*.6),top+y,2,1,'#eef2ff')}
+ if(Lr>0&&!lift){const r=Math.round(rf(Lr));R(158-r,bot-1,r*2+5,2,'#ffd27a')}
+ const cy=Lr>0?top:Math.round(20+sg(t,0,.15)*(ml-26))+6;
+ R(159,10,2,cy-10,'#c0c4dc');R(158,cy-6,4,6,'#dfe6f8');
+ R(152+((s*20|0)%16),16,2,1,'#ffd23f');R(168-((s*20|0)%16),160,2,1,'#ffd23f');
+ for(let k=0;k<12;k++){const p=(s*.7+k/12)%1;R(122+hs(k)*76,12+p*96,1,2,'#7fd4ff')}
+ L('Dây kéo + mầm',265,20);L('Khí argon',265,46);L('Bộ gia nhiệt',46,134);L('Nồi thạch anh',160,174);L('Silicon lỏng',160,Math.round((ml+152)/2));
+ if(Lr>40)L('Phôi đơn tinh thể',265,top+Lr/2);
+ L(t<.15?'Mầm đi xuống':t<.3?'Kéo cổ':t<.45?'Mở vai':t<.88?'Kéo thân':'Thu đuôi',46,40);
+}},
+{d:14,st:[[0,'Phôi được ép từ từ xuống lưới dây thép phủ hạt kim cương'],[.15,'Hàng trăm sợi dây chạy tới lui, cắt cùng lúc ra hàng trăm wafer'],[.5,'Đánh bóng hóa–cơ (CMP): đĩa quay, đầu giữ ép wafer, dung dịch mài nhỏ giọt'],[.75,'Bề mặt phẳng tới cấp nanomet, sẵn sàng in mạch']],f(t,s){
+ grad('#dff1ff','#a9cfe8');R(0,156,320,24,'#8fb6d4');
+ if(t<.5){
+  const y0=Math.round(36+sg(t,.05,.45)*56),web=112;
+  for(let y=0;y<44;y++)R(90,y0+y,140,1,y<6?'#5e6b84':y<14?'#eef3fb':y<34?'#b9c4d8':'#6a7690');
+  R(88,y0,2,44,'#c9d3e6');
+  if(y0+44>web)for(let x=94;x<230;x+=5)R(x,web,1,y0+44-web,'#3d4a66');
+  disc(62,web,14,'#3d3a66');disc(258,web,14,'#3d3a66');disc(62,web,4,'#8d9bc0');disc(258,web,4,'#8d9bc0');
+  for(let x=62;x<258;x+=2)R(x,web-1,1,2,((x+(s*60|0))%6<3)?'#ff5aa5':'#c94a85');
+  for(let k=0;k<10;k++){const p=(s*1.2+k/10)%1;R(96+hs(k)*128,web+2+p*30,1,2,'#d8cfa0')}
+  L('Phôi silicon',160,y0-8);L('Lưới dây kim cương',160,web+44);L('Con lăn',62,web+24);L('Con lăn',258,web+24);
+  if(y0+44>web)L('Đã thành lát',270,web+22);
+ }else{
+  oval(150,132,112,22,'#3d3a66');oval(150,130,108,20,'#5d58a0');R(146,150,8,20,'#3d3a66');
+  for(let k=0;k<14;k++){const a=s*2+k*.45;R(150+Math.cos(a)*90,130+Math.sin(a)*16,2,1,'#8e88d0')}
+  const hx=Math.round(130+Math.sin(s*1.5)*24);
+  R(hx-4,70,8,26,'#6c7aa0');R(hx-22,96,44,22,'#8d9bc0');R(hx-22,96,44,3,'#c9d3f0');R(hx-20,118,40,3,'#eef2ff');
+  R(196,70,34,4,'#6c7aa0');R(196,74,4,8,'#6c7aa0');const p=(s*2)%1;R(197,82+p*40,2,2,'#f4f1e0');
+  R(232,8,82,58,'#14122b');R(233,9,80,56,'#1d2148');
+  const g=sg(t,.55,.95);for(let x=0;x<76;x++){const yy=40+Math.round((hs(x*1.7)*14-7)*(1-g));R(235+x,yy,1,64-yy,'#9aa6c6')}
+  L('Phóng to bề mặt',272,74);L('Đầu giữ wafer',hx,62);L('Đĩa đánh bóng',50,150);L('Dung dịch mài',196,92);
+ }
+}},
+{d:12,st:[[0,'Nhỏ một giọt chất cảm quang lên tâm wafer'],[.3,'Quay nhanh vài nghìn vòng/phút: lực ly tâm dàn mỏng'],[.45,'Phần thừa văng ra mép, rơi vào chén hứng'],[.7,'Sấy nhẹ trên bếp nhiệt cho màng khô lại']],f(t,s){
+ grad('#ffe58a','#f2c23c');R(0,160,320,20,'#d9a52a');
+ for(let k=0;k<4;k++)R(20+k*80,4,50,4,'#fffbe0');
+ R(56,76,6,70,'#8a6d20');R(258,76,6,70,'#8a6d20');R(56,140,208,6,'#8a6d20');
+ const bake=t>.7;R(140,112,40,28,'#6a5d8a');R(156,103,8,10,'#3d3a66');
+ if(bake){R(76,103,168,6,(s*6|0)%2?'#ff5a3a':'#ff7a4a');for(let k=0;k<6;k++){const p=(s+k/6)%1;R(90+k*26+Math.round(Math.sin(p*9)*2),96-p*30,1,3,'#ff7a4a')}}
+ R(80,100,160,3,'#c9d3f0');R(80,100,160,1,'#eef2ff');
+ const wr=t<.3?8+72*sg(t,.12,.3):80,hp=t<.3?6:6-4*sg(t,.3,.55);
+ if(t>.1)for(let x=80;x<240;x++){const u=(x-160)/wr,h=Math.round(Math.max(0,hp*(1-u**4)));if(h>0)R(x,100-h,1,h,'#ff8a2a')}
+ const nx=t<.2?160:160+Math.round(sg(t,.2,.3)*70);R(nx-3,20,6,32,'#6a5d8a');R(nx,14,320-nx,6,'#6a5d8a');
+ if(t>.04&&t<.12)R(159,52+(t-.04)/.08*44,3,3,'#ff8a2a');
+ const spin=t>.3&&t<.68,rpm=spin?Math.round(3000*sg(t,.3,.4)):0;
+ if(spin)for(let k=0;k<10;k++){const a=s*12+k*.63;R(160+Math.cos(a)*86,104+Math.sin(a)*6,2,1,'#ffffff')}
+ if(t>.32&&t<.6)for(let k=0;k<8;k++){const p=(s*2+k/8)%1,sd=k%2?1:-1;R(160+sd*(80+p*20),98+p*p*44,2,2,'#ff8a2a')}
+ L(spin?`${rpm} vòng/phút`:bake?'Bếp sấy ~100°C':'Mâm hút chân không',160,154);
+ L('Vòi nhỏ cảm quang',250,30);if(t>.45)L('Màng dày vài chục nm',160,84);L('Chén hứng',292,110);
+}},
+{d:18,boom:[60,100],st:[[0,'Máy phun giọt thiếc li ti (~25 µm) rơi qua buồng chân không'],[.17,'Xung laser mồi làm dẹt giọt thiếc thành hình bánh'],[.34,'Xung laser CO₂ chính biến giọt thành plasma ~220.000°C'],[.5,'Plasma phát tia EUV 13,5 nm, gương thu gom hội tụ ánh sáng'],[.67,'Tia dội qua các gương rồi phản xạ trên mặt nạ mang hình mạch'],[.84,'Quang học chiếu thu nhỏ 4 lần lên wafer, mặt nạ và wafer quét ngược chiều']],f(t,s){
+ grad('#0c0f2e','#1d2258');
+ const C=1.6,ph=(s%C)/C,bo=dboost();
+ disc(60,100,44,'#141941');
+ if(ph>.66||bo){const al=bo?.45:.35*(1-(ph-.66)/.34);for(let y=67;y<=133;y++){const xr=130-Math.abs(y-100)/33*84;R(46,y,xr-46,1,`rgba(190,110,255,${al.toFixed(2)})`)}}
+ for(let a=2.05;a<4.25;a+=.03){if(Math.abs(a-Math.PI)<.14)continue;R(60+Math.cos(a)*36,100+Math.sin(a)*36,3,3,'#e6cf86')}
+ R(54,40,12,10,'#8f9be0');R(58,50,4,3,'#5d6bb0');
+ if(ph<.48)R(59,ph<.45?50+ph/.45*50:100,2,2,'#d9def2');
+ else if(ph<.65){const w=Math.round(1+(ph-.48)/.17*4);R(60-w,99,w*2,2,'#d9def2')}
+ if(ph>.6)R(59,50+(ph-.6)/.4*20,2,2,'#d9def2');
+ R(0,92,16,16,'#7a2b40');R(2,95,6,2,'#ff7a7a');
+ if(ph>.44&&ph<.49)R(16,100,44,1,'#ff9090');
+ if((ph>.64&&ph<.71)||bo>0)R(16,99,44,3,'#ff3030');
+ if((ph>.65&&ph<.95)||bo){const r=Math.round(2+(bo?9*bo:(1-(ph-.65)/.3)*7));disc(60,100,r+2,'#ff6fe0');disc(60,100,r,'#ffe0fb')}
+ const m=Math.round(Math.sin(s*.8)*14),pts=[[130,100],[160,42],[206,20],[252,62],[216,92],[264,118],[250,156]];
+ dots(pts,'#c98bff',7,(s*2)%1);
+ for(const p of[pts[1],pts[3],pts[4],pts[5]])R(p[0]-6,p[1]-1,12,3,'#dfe6ff');
+ R(129,99,3,3,'#ffffff');
+ R(180+m,12,52,7,'#2a2f5f');for(let i=0;i<12;i++)R(183+m+i*4,13,2,4,'#cfd6ff');R(180+m,19,52,1,'#e6cf86');
+ R(206,164,92,8,'#3a4380');const wx=212-Math.round(m/4);R(wx,160,80,3,'#c9d3f0');for(let i=0;i<Math.floor(t*9);i++)R(wx+2+i*9,159,7,1,'#ff4fd8');
+ L('Phun giọt thiếc',60,30);L('Laser CO₂',22,82);L('Gương thu gom',34,152);L('Tiêu điểm trung gian',130,112);L('Mặt nạ',206,30);L('Gương Zeiss (Mo/Si)',276,92);L('Wafer',250,174);
+ L('Quay chậm: thật ra ~50.000 giọt/giây',110,6);
+ L(bo?'BÙM!':ph<.45?'Giọt rơi':ph<.64?'Laser mồi: giọt dẹt':ph<.95?'Laser chính: plasma!':'Giọt kế tiếp',104,74);
+}},
+{d:16,st:[[0,'Rửa trôi (develop) phần cảm quang đã bị chiếu EUV'],[.2,'Khắc plasma: ion bắn thẳng đứng đục rãnh qua chồng Si/SiGe'],[.45,'Bóc bỏ lớp cảm quang còn lại'],[.55,'Khắc chọn lọc rút lớp SiGe, các tấm silicon nằm lơ lửng'],[.75,'Phủ lớp cách điện mỏng rồi đổ kim loại cổng ôm trọn bốn mặt']],f(t,s){
+ grad('#12152d','#1d2148');
+ const a=sg(t,0,.2),b=sg(t,.2,.45),rs=1-sg(t,.45,.55),rm=1-sg(t,.55,.72),g1=sg(t,.75,.95);
+ const F=[70,140,210],FW=23,G=[[30,47],[93,117],[163,187],[233,250]],X0=30,X1=250;
+ R(X0,126,X1-X0,30,'#6f7aa6');
+ const LY=[[120,0],[114,1],[108,0],[102,1],[96,0],[90,1]],sgc=rm>.66?'#ff8fb1':rm>.33?'#a8607e':'#5a3a5e';
+ for(const[y,si1]of LY){if(si1)R(X0,y,X1-X0,6,'#9fb3ff');else{for(const[g0,g2]of G)R(g0,y,g2-g0,6,'#ff8fb1');if(rm>0)for(const f of F)R(f-FW,y,FW*2,6,sgc)}}
+ const dd=90+Math.round(b*44);for(const[g0,g2]of G)R(g0,82,g2-g0,dd-82,'#181b3c');
+ if(g1>0){for(const f of F)R(f-FW-4,86,FW*2+8,40,g1>.3?'#f5b83d':'#e05a5a');for(const f of F)for(const[y,si1]of LY)if(si1){R(f-FW,y,FW*2,6,'#9fb3ff');if(g1>.3){R(f-FW,y-1,FW*2,1,'#e05a5a');R(f-FW,y+6,FW*2,1,'#e05a5a')}}}
+ if(rs>0)for(const f of F)R(f-FW,82,FW*2,8,'#ffb04a');
+ if(a<1)for(const[g0,g2]of G)R(g0,82,g2-g0,8,a<.5?'#ff6fae':'#a0507e');
+ if(a>0&&a<1)for(let k=0;k<12;k++){const[g0,g2]=G[k%4],p=(s*1.2+hs(k))%1;R(g0+(g2-g0)*(.2+.6*hs(k+5)),80-p*30,2,2,'#a0e6ff')}
+ if(b>0&&b<1){R(X0,30,X1-X0,10,'rgba(110,240,255,.15)');for(let k=0;k<30;k++){const[g0,g2]=G[k%4],y=40+((s*1.8+hs(k+7))%1)*(dd-40);R(g0+(g2-g0)*(.2+.6*hs(k)),y,1,3,'#6ef3ff')}}
+ L('Mặt cắt phóng to ~10 triệu lần',140,12);if(b>0&&b<1)L('Ion plasma',140,56);
+ if(rs>0)L('Cảm quang',288,84);L('Tấm silicon ~5 nm',288,99);L(g1>.3?'Kim loại cổng':rm>0?'Lớp SiGe':'Khe trống',288,116);L('Đế silicon',288,141);
+}},
+{d:16,st:[[0,'Phủ một lớp cách điện mới lên trên'],[.15,'Khắc rãnh dây và lỗ nối (via) xuống lớp dưới'],[.35,'Phủ lớp chắn mỏng, rồi mạ đồng lấp đầy rãnh'],[.65,'CMP mài phẳng, bỏ phần đồng thừa'],[.85,'Xong một lớp. Lặp lại hơn 15 lần, lớp trên to dần']],f(t,s){
+ grad('#0f1729','#1b2a44');
+ const X0=30,X1=262,n=3+Math.floor(ds/16)%13,top=106;
+ R(X0,158,X1-X0,12,'#6f7aa6');for(let x=X0+6;x<X1-10;x+=18)R(x,150,10,8,'#f5b83d');
+ R(X0,128,X1-X0,22,'#2a3d66');for(let x=X0+4;x<X1-8;x+=12)R(x,140,7,5,'#e07a3a');for(let x=X0+10;x<X1-8;x+=24)R(x,145,2,5,'#ffb27a');for(let x=X0+2;x<X1-20;x+=34)R(x,130,22,4,'#e07a3a');
+ const dh=Math.round(sg(t,0,.12)*22);if(dh>0)R(X0,128-dh,X1-X0,dh,'#5a78b8');
+ const TR=[[44,14,0],[82,14,1],[126,20,0],[176,14,1],[220,14,0]],ed=sg(t,.15,.33);
+ if(t>.13&&t<.36){R(X0,top-4,X1-X0,4,'#ffb04a');for(const[x,w]of TR)R(x,top-4,w,4,'#181b3c')}
+ for(const[x,w,v]of TR){R(x,top,w,Math.round(ed*14),'#181b3c');if(v&&ed>.6)R(x+w/2-2,top+14,4,Math.round(sg(ed,.6,1)*8),'#181b3c')}
+ if(t>.35)for(const[x,w]of TR){R(x,top,1,14,'#9aa0b8');R(x+w-1,top,1,14,'#9aa0b8');R(x,top+13,w,1,'#9aa0b8')}
+ const cu=sg(t,.38,.62),cmx=X0+(X1-X0)*sg(t,.65,.85);
+ if(cu>0){const lvl=Math.round(top+22-cu*30);
+  for(const[x,w,v]of TR){const yb=v?top+22:top+14,y1=Math.max(lvl,top);if(y1<top+14)R(x+1,y1,w-2,top+14-y1,'#e07a3a');if(v&&lvl<top+22){const y2=Math.max(lvl,top+14);R(x+w/2-2,y2,4,top+22-y2,'#e07a3a')}}
+  if(lvl<top&&t<.85)R(Math.max(X0,cmx),lvl,X1-Math.max(X0,cmx),top-lvl,'#e07a3a');
+  if(t<.62){R(X0,40,X1-X0,top-40,'rgba(80,160,255,.12)');for(let k=0;k<14;k++){const p=(s*.8+hs(k))%1;R(X0+hs(k+4)*(X1-X0),46+p*(top-50),2,2,'#ffb27a')}}
+  if(t>.65&&t<.85){R(cmx-22,top-16,44,8,'#3d3a66');R(cmx-4,top-40,8,24,'#6c7aa0');R(cmx-20+((s*40|0)%40),top-14,3,2,'#8e88d0')}}
+ L(`Đang làm lớp dây thứ ${n}`,146,20);if(t>.38&&t<.62)L('Bể mạ đồng',146,60);if(t>.65&&t<.85)L('CMP',cmx,top-48);
+ L('Lớp đang làm',292,116);L('Các lớp dưới',292,139);L('Transistor',292,156);
+}},
+{d:16,st:[[0,'Kim dò chạm vào từng die để đo tín hiệu điện'],[.2,'Die đạt ghi màu xanh, die lỗi đánh dấu đỏ'],[.48,'Lưỡi cưa kim cương cắt wafer theo các đường kẻ'],[.75,'Gắp các die đạt sang khay để đóng gói']],f(t,s){
+ grad('#e9f1f9','#c5d6ea');R(0,166,320,14,'#a9bdd6');
+ disc(92,92,72,'#5b6584');disc(92,90,72,'#cfd8f2');
+ const a=sg(t,0,.45),n=Math.floor(a*DIE.length),b=sg(t,.48,.74),pk=sg(t,.76,.98),picked=Math.floor(pk*NGOOD);
+ let good=0,bad=0,pc=0;
+ DIE.forEach((q,k)=>{let col='#9aa6cc';if(k<n){if(q.bad){col='#ff5a5f';bad++}else{col='#2fc28a';good++}}if(!q.bad&&k<n&&++pc<=picked)return;R(q.x+1,q.y+1,10,10,col)});
+ if(b>0){const Lc=b*26,k=Math.floor(Lc),f=Lc%1;
+  for(let i=0;i<Math.min(k,26);i++){if(i<13){const y=18+i*12,h=Math.sqrt(Math.max(0,70*70-(y-90)**2));R(92-h,y,2*h,1,'#5b6584')}else{const x=20+(i-13)*12,h=Math.sqrt(Math.max(0,70*70-(x-92)**2));R(x,90-h,1,2*h,'#5b6584')}}
+  if(b<1){const bx=k<13?22+f*140:20+(k-13)*12,by=k<13?18+k*12:20+f*140;disc(bx,by,5,'#e8ecf8');const an=s*20;R(bx+Math.cos(an)*4,by+Math.sin(an)*4,2,2,'#3d3a66')}}
+ if(a<1&&n<DIE.length){const q=DIE[n],bo=Math.round(Math.abs(Math.sin(s*14))*2);R(q.x-6,q.y-26+bo,24,12,'#3d3a66');for(const o of[0,4,8,12])ln(q.x+o-1,q.y-14+bo,q.x+2+o/2,q.y+5,'#c9a23a')}
+ R(196,14,110,58,'#14122b');R(198,16,106,54,'#0d1b3a');
+ for(let x=0;x<100;x++){const v=((x+(s*40|0))%20)<10;R(201+x,v?30:50,1,1,'#8ff0c0');if(((x+(s*40|0))%10)==0)R(201+x,30,1,21,'#8ff0c0')}
+ R(208,110,96,50,'#2a2d3f');for(let i=0;i<Math.min(picked,28);i++)R(212+(i%7)*13,114+Math.floor(i/7)*12,10,10,'#2fc28a');
+ if(pk>0&&pk<1){const f=(pk*NGOOD)%1,gd=DIE.filter(q=>!q.bad)[picked]||DIE[0],tx=212+(picked%7)*13,ty=114+Math.floor(picked/7)*12;R(gd.x+(tx-gd.x)*f,gd.y+(ty-gd.y)*f-Math.sin(f*Math.PI)*30,10,10,'#2fc28a')}
+ if(a<1&&n>0)L(DIE[n-1].bad?'LỖI':'ĐẠT',251,62);L(`Đạt ${good} · Lỗi ${bad}`,251,84);L('Wafer',92,174);L('Máy đo',251,6);L('Khay die đạt',256,170);
+}},
+{d:16,st:[[0,'Lật úp die, các chấm hàn (bump) hướng xuống đế'],[.25,'Nung chảy chấm hàn, gắn die vào đế mạch'],[.4,'Bơm keo underfill lấp kín khe dưới die'],[.55,'Phết keo tản nhiệt lên lưng die'],[.65,'Đậy nắp kim loại (IHS) để tản nhiệt và bảo vệ'],[.85,'Gắn bi hàn mặt dưới: con chip hoàn chỉnh']],f(t,s){
+ grad('#231d3a','#3b2f5e');R(0,166,320,14,'#2b2450');
+ R(60,122,200,16,'#1f8a55');for(let i=0;i<4;i++)R(66,125+i*3,188,1,'#e9c46a');for(let x=70;x<250;x+=14)R(x,122,2,16,'#d9b45a');
+ const dy=Math.round(30+E(sg(t,0,.25))*72),rf=t>.25&&t<.4,uf=sg(t,.4,.55);
+ if(uf>0)R(110,dy+14,Math.round(100*uf),6,'#7fb8ff');
+ for(let x=114;x<210;x+=8)R(x,dy+14,4,6,rf?((s*8|0)%2?'#ffb04a':'#ff8a2f'):'#c9ccd8');
+ R(110,dy,100,14,'#2a2f6b');R(110,dy,100,2,'#6b5bd6');
+ if(t>.4&&t<.55)R(102,60,4,dy+18-60,'#9aa0c0');
+ if(t>.55){const p=sg(t,.55,.63);R(160-Math.round(p*40),dy-3,Math.round(p*80),3,'#b8bcc8')}
+ if(t>.65){const ly=Math.round(-20+E(sg(t,.65,.82))*118);R(80,ly,160,6,'#c9ced9');R(80,ly,160,1,'#eef1f8');R(80,ly,6,122-ly,'#b9c0d3');R(234,ly,6,122-ly,'#b9c0d3');if(t>.82){R(130,ly+1,60,1,'#9aa0b8')}}
+ if(t>.85){const n=Math.floor(sg(t,.85,.95)*13);for(let i=0;i<n;i++)disc(70+i*15,142,3,'#c9ccd8')}
+ if(t>.88)for(let q=0;q<4;q++){const p=(s*1.3+q/4)%1;R(90+hs(q+2)*140,90+hs(q+8)*40,2,2,p<.5?'#ffffff':'#fff6d0')}
+ if(t<.65)L(t<.25?'Die lật úp':'Die',160,dy-10);L('Chấm hàn',292,108);L('Đế mạch',292,130);if(uf>0&&t<.65)L('Keo underfill',36,dy+18);if(t>.55&&t<.7)L('Keo tản nhiệt',40,80);if(t>.65)L('Nắp tản nhiệt',292,92);if(t>.85)L('Bi hàn',292,148);
+}},
+{d:16,st:[[0,'Mở khóa socket, đặt CPU khớp góc tam giác vàng'],[.2,'Đóng khóa, chấm keo tản nhiệt'],[.38,'Lắp quạt tản nhiệt và thanh RAM'],[.56,'Bấm nguồn: BIOS nhận CPU và bộ nhớ'],[.76,'Hệ điều hành khởi động. Xin chào thế giới!']],f(t,s){
+ grad('#2a2244','#463a70');R(0,152,320,28,'#8a5a3b');R(0,152,320,3,'#a8714b');
+ R(14,14,196,150,'#16603f');for(let k=0;k<8;k++)R(18,24+k*16,30,1,'#3e8a5f');
+ for(let k=0;k<6;k++)disc(30+k*26,152,4,'#c9ccd8');
+ for(let k=0;k<4;k++)R(160+k*10,30,5,100,'#2b2b3d');
+ const ram=sg(t,.45,.55);if(ram>0)for(const k of[0,2]){const o=Math.round((1-ram)*60);R(159+k*10,30-o,7,100,'#2f6fc0');for(let i=0;i<8;i++)R(160+k*10,36+i*11-o,5,6,'#14122b')}
+ R(54,46,80,80,'#a3abc0');R(60,52,68,68,'#d6dbe7');for(let i=0;i<10;i++)for(let j=0;j<10;j++)R(63+i*6.6,55+j*6.6,2,2,'#9aa1b6');
+ const lv=sg(t,.2,.28);R(138,46-Math.round((1-lv)*36),3,80,'#c0c4dc');
+ const cy=Math.round(-80+E(sg(t,0,.18))*134);R(62,cy,64,64,'#c9ced9');R(62,cy,64,2,'#eef1f8');R(64,cy+56,6,1,'#f5b83d');R(64,cy+57,4,1,'#f5b83d');R(64,cy+58,2,1,'#f5b83d');
+ if(t>.3&&t<.42)disc(94,cy+32,Math.round(sg(t,.3,.36)*5),'#b8bcc8');
+ const co=sg(t,.38,.48);if(co>0){const fy=Math.round(-90+E(co)*176);disc(94,fy,40,'#2b2b3d');const an=t>.56?s*14:0;for(let k=0;k<7;k++){const a=an+k*.9;for(let r=9;r<36;r+=2)R(94+Math.cos(a+r*.03)*r,fy+Math.sin(a+r*.03)*r,2,2,'#5b5f8f')}disc(94,fy,7,'#ff3d7f')}
+ R(196,20,5,3,t>.56?'#3ecf8e':'#444a5e');
+ R(222,28,94,70,'#151826');R(264,98,10,42,'#2a2d3f');R(244,138,50,6,'#2a2d3f');
+ const sx=226,sy=32,sw=86,sh=62;
+ if(t<.56)R(sx,sy,sw,sh,'#05060c');
+ else if(t<.76){R(sx,sy,sw,sh,'#0d1b3a');const n=Math.floor(sg(t,.56,.74)*6);for(let i=0;i<n;i++)R(sx+4,sy+5+i*9,20+hs(i)*50,3,'#8ff0c0')}
+ else{R(sx,sy,sw,sh,'#ffd23f');R(sx+33,sy+40,3,3,'#1b1838');R(sx+50,sy+40,3,3,'#1b1838');R(sx+35,sy+48,17,2,'#1b1838');R(sx+33,sy+46,2,2,'#1b1838');R(sx+52,sy+46,2,2,'#1b1838');
+  const C=['#ff3d7f','#5bd1ff','#7cf29a','#ffffff'];for(let k=0;k<24;k++){const p=(s*.5+hs(k+3))%1;R(10+hs(k)*300,p*150,2,2,C[k%4])}}
+ L('Socket CPU',94,138);L('RAM',177,140);if(t>.56&&t<.76)L('BIOS: CPU OK',269,110);if(t>.76)L('Xin chào thế giới!',269,52);
+}}
+];
+
+function openD(k){dk=((k%10)+10)%10;ds=0;dbooms=[];dstep=-1;pick(dk);const q=S[dk];$('#dT').textContent=`Trạm ${dk+1} · ${q.n}`;
+ if(dlg.hidden){dlg.hidden=false;$('#dx').focus()}}
+function closeD(){dlg.hidden=true;dk=-1;cv.focus?.()}
+function drawD(dt){ds+=dt;const D=DS[dk],t=(ds%D.d)/D.d;LB=[];d.setTransform(1,0,0,1,0,0);
+ try{D.f(t,ds)}catch(e){console.error(e)}
+ while(dl.children.length<LB.length)dl.appendChild(document.createElement('span'));
+ [...dl.children].forEach((e,i)=>{const l=LB[i];if(!l){e.hidden=true;return}e.hidden=false;if(e.textContent!==l[0])e.textContent=l[0];e.style.left=cl(l[1]/320*100,6,94)+'%';e.style.top=cl(l[2]/180*100,4,96)+'%'});
+ $('#dpb').style.width=(t*100)+'%'}
+$('#dx').onclick=closeD;$('#dp').onclick=()=>openD(dk-1);$('#dn').onclick=()=>openD(dk+1);
+dlg.addEventListener('click',e=>{if(e.target===dlg)closeD()});
+dc.addEventListener('pointerdown',e=>{if(dk!==4)return;dbooms.push(ds);dbooms=dbooms.slice(-6);shots++;dboomEl.style.left='19%';dboomEl.style.top='42%';dboomEl.classList.remove('go');void dboomEl.offsetWidth;dboomEl.classList.add('go')});
+
+function frame(now){const dt=cl((now-last)/1000,0,.05);last=now;
+ if(dk>=0){if(play)drawD(dt*spd);requestAnimationFrame(frame);return}
+ if(play)T+=dt*spd;
+ const cyc=Math.floor(T/P);if(cyc!==lastCyc){fs=(((fs+cyc-lastCyc)%10)+10)%10;lastCyc=cyc}
+ if(fs!==cur){cur=fs;show()}
+ try{draw()}catch(e){console.error(e)}
+ requestAnimationFrame(frame)}
+
+function toggle(){play=!play;show()}
+sg2.onclick=e=>{const b=e.target.closest('button');if(b)openD(+b.dataset.k)};
+cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,k=cl(Math.round((x-12-34)/60),0,9);openD(k)});
+addEventListener('keydown',e=>{if(dk>=0){if(e.key=='Escape')closeD();else if(e.key=='ArrowRight')openD(dk+1);else if(e.key=='ArrowLeft')openD(dk-1);else if(e.key==' '&&!e.target.closest('button')){e.preventDefault();toggle()}return}
+ if(e.target.closest&&e.target.closest('button,select'))return;if(e.key==' '){e.preventDefault();toggle()}else if(e.key=='ArrowRight')pick(fs+1);else if(e.key=='ArrowLeft')pick(fs-1)});
+window.claude?.hot?.snapshot?.(()=>({T,fs,shots}));
+const start=d=>{if(d&&d.T!=null){T=+d.T||0;fs=cl(+d.fs|0,0,9);shots=+d.shots||0;lastCyc=Math.floor(T/P)}fit();show();requestAnimationFrame(frame)};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
